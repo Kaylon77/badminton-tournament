@@ -1,0 +1,18 @@
+{
+  "name": "Badminton Tournament Manager",
+  "short_name": "Tournament",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5F7F6",
+  "theme_color": "#085041",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
