@@ -1,5 +1,5 @@
 // Offline service worker for the Badminton Tournament Manager PWA.
-const CACHE = 'bmt-offline-v1797679634';
+const CACHE = 'bmt-offline-v1797687401';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.png'];
 
 self.addEventListener('install', (e) => {

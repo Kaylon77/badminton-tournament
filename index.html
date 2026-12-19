@@ -921,6 +921,7 @@ const DIV_ICON = {
 const EMPTY_DIV = () => ({
   players: [],
   groupSize: 4,
+  groupRounding: 'smaller',
   rrMatches: [],
   championship: [],
   plate: [],
@@ -1024,9 +1025,11 @@ function fmtDuration(mins) {
   if (h) return `${h}h`;
   return `${m}m`;
 }
-function assignGroups(players, groupSize) {
+function assignGroups(players, groupSize, rounding = 'smaller') {
   const sorted = [...players].sort((a, b) => a.seed - b.seed);
-  const n = Math.max(1, Math.floor(sorted.length / Math.max(1, groupSize)));
+  const gs = Math.max(1, groupSize);
+  const raw = sorted.length / gs;
+  const n = Math.max(1, rounding === 'larger' ? Math.floor(raw) : Math.ceil(raw));
   return sorted.map((p, i) => ({
     ...p,
     group: i % n
@@ -1567,7 +1570,7 @@ function App() {
       };
       DIVS.forEach(div => {
         const dp = players.filter(p => p.division === div);
-        newDD[div].players = assignGroups(dp, newDD[div].groupSize);
+        newDD[div].players = assignGroups(dp, newDD[div].groupSize, newDD[div].groupRounding);
         const seen = new Set();
         dp.forEach(p => {
           if (!p.doublesPartner) return;
@@ -4303,7 +4306,7 @@ function SetupScreen({
       group: null
     };
     setDivData(prev => {
-      const ps = assignGroups([...prev[mDiv].players, p], prev[mDiv].groupSize);
+      const ps = assignGroups([...prev[mDiv].players, p], prev[mDiv].groupSize, prev[mDiv].groupRounding);
       return {
         ...prev,
         [mDiv]: {
@@ -4317,7 +4320,7 @@ function SetupScreen({
     setMPartner('');
   };
   const removePlayer = (div, id) => setDivData(prev => {
-    const ps = assignGroups(prev[div].players.filter(p => p.id !== id), prev[div].groupSize);
+    const ps = assignGroups(prev[div].players.filter(p => p.id !== id), prev[div].groupSize, prev[div].groupRounding);
     return {
       ...prev,
       [div]: {
@@ -4327,12 +4330,23 @@ function SetupScreen({
     };
   });
   const setGS = (div, gs) => setDivData(prev => {
-    const ps = assignGroups(prev[div].players, gs);
+    const ps = assignGroups(prev[div].players, gs, prev[div].groupRounding);
     return {
       ...prev,
       [div]: {
         ...prev[div],
         groupSize: gs,
+        players: ps
+      }
+    };
+  });
+  const setRounding = (div, mode) => setDivData(prev => {
+    const ps = assignGroups(prev[div].players, prev[div].groupSize, mode);
+    return {
+      ...prev,
+      [div]: {
+        ...prev[div],
+        groupRounding: mode,
         players: ps
       }
     };
@@ -4585,6 +4599,32 @@ function SetupScreen({
         border: d.groupSize === n ? 'none' : '1px solid var(--border2)'
       }
     }, n)))), React.createElement("div", {
+      style: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 5,
+        marginBottom: 10,
+        fontSize: 11,
+        color: 'var(--text3)'
+      }
+    }, React.createElement("span", null, "if uneven:"), [['smaller', 'Smaller groups', 'More groups \u2014 leftover players form a smaller group (e.g. a 3)'], ['larger', 'Larger groups', 'Fewer groups \u2014 leftover players fill existing groups (e.g. a 5)']].map(([mode, label, tip]) => {
+      const active = (d.groupRounding || 'smaller') === mode;
+      return React.createElement("button", {
+        key: mode,
+        title: tip,
+        onClick: () => setRounding(div, mode),
+        style: {
+          height: 24,
+          padding: '0 9px',
+          borderRadius: 6,
+          fontSize: 11,
+          fontWeight: active ? 600 : 500,
+          background: active ? 'var(--green)' : '#fff',
+          color: active ? '#fff' : 'var(--text2)',
+          border: active ? 'none' : '1px solid var(--border2)'
+        }
+      }, label);
+    })), React.createElement("div", {
       style: {
         display: 'grid',
         gridTemplateColumns: `repeat(${Math.min(numGroups, 4)},1fr)`,
